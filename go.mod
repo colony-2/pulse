@@ -9,8 +9,8 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.47.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.5
 	github.com/aws/aws-sdk-go-v2/service/ecs v1.99.0
-	github.com/colony-2/c2j v0.0.129-0.20261115173350-cd211e6aead8
-	github.com/colony-2/jobdb v0.0.86
+	github.com/colony-2/c2j v0.0.129-0.20261213105016-abefd77da972
+	github.com/colony-2/jobdb v0.0.99-0.20261202035718-c3d4816850a0
 	github.com/colony-2/pulse-docker v0.0.0-20261122071840-cdb3fd229c5c
 	github.com/colony-2/pulse-macvz v0.0.0-20261122042502-fcfcf56a4783
 	github.com/colony-2/pulse-provider-api v0.0.0-20261121205737-bd1a5c559150

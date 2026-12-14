@@ -28,7 +28,7 @@ func main() {
 		log.Fatal(err)
 	}
 	defer os.RemoveAll(root)
-	backend, err := sqlite.NewFromConfig(ctx, sqlite.Config{DBPath: filepath.Join(root, "jobs.db")})
+	backend, err := sqlite.NewFromConfig(ctx, sqlite.Config{DBPath: filepath.Join(root, "jobs.db"), Projects: celltest.UnrestrictedProjects{}})
 	if err != nil {
 		log.Fatal(err)
 	}

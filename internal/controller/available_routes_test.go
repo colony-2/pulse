@@ -47,7 +47,7 @@ func TestAvailableRouteDiscoveryAndAdmission(t *testing.T) {
 			rejected := mode == "provisioning rejection" || mode == "task provisioning rejection"
 			ctx, cancel := context.WithTimeout(celltest.Context(t.Context()), 10*time.Second)
 			defer cancel()
-			backend := toy.New()
+			backend := toy.New(toy.WithProjects(celltest.UnrestrictedProjects{}))
 			server := httptest.NewServer(celltest.Handler(remote.NewServer(backend)))
 			defer server.Close()
 			uri := server.URL + "/tenant"

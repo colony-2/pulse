@@ -19,7 +19,7 @@ import (
 
 func TestClaimExportSnapshotAndRelease(t *testing.T) {
 	ctx := celltest.Context(context.Background())
-	backend := toy.New()
+	backend := toy.New(toy.WithProjects(celltest.UnrestrictedProjects{}))
 	memory, base := "8Gi", "macos*arm64"
 	demand, err := execution.Initial(nil, true, execution.Requirements{Base: &base, Resources: execution.Resources{Memory: &memory}})
 	if err != nil {
@@ -83,7 +83,7 @@ func TestClaimExportSnapshotAndRelease(t *testing.T) {
 
 func TestDiscoveredClaimCapabilityExpires(t *testing.T) {
 	ctx := celltest.Context(t.Context())
-	backend := toy.New()
+	backend := toy.New(toy.WithProjects(celltest.UnrestrictedProjects{}))
 	_, err := celltest.Submit(backend, ctx, jobdb.SubmitJobRequest{Job: jobdb.SubmitJob{Cell: "test", CellRepo: "example.test/test", TenantId: "tenant", JobType: "recipe", Data: jobdb.NewTaskDataOrPanic(nil)}})
 	if err != nil {
 		t.Fatal(err)

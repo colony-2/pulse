@@ -47,7 +47,7 @@ func TestDiscoveryUsesLeasedDemand(t *testing.T) {
 			case "unsupported metadata":
 				metadata = []byte(`{"execution":{"schema_version":99}}`)
 			}
-			backend := toy.New()
+			backend := toy.New(toy.WithProjects(celltest.UnrestrictedProjects{}))
 			handle, err := celltest.Submit(backend, ctx, jobdb.SubmitJobRequest{Job: jobdb.SubmitJob{Cell: "test", CellRepo: "example.test/test", TenantId: "tenant", JobType: "recipe", Metadata: metadata, Data: jobdb.NewTaskDataOrPanic(nil)}})
 			if err != nil {
 				t.Fatal(err)

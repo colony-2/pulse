@@ -82,7 +82,7 @@ func TestCLIThroughListingAndProviderProtocols(t *testing.T) {
 				wantBase, wantSubmitted = "ubuntu-26.04-arm64", 1
 				catalog.Bases = append([]provider.BaseCapabilities{{Name: "ubuntu-26.04-amd64"}, {Name: "macos-17.0-arm64"}}, catalog.Bases...)
 			}
-			backend := toy.New()
+			backend := toy.New(toy.WithProjects(celltest.UnrestrictedProjects{}))
 			_, err := celltest.Submit(backend, celltest.Context(t.Context()), jobdb.SubmitJobRequest{Job: jobdb.SubmitJob{Cell: "first", CellRepo: "github.com/acme/first", TenantId: job.TenantID, JobID: job.JobID, JobType: "recipe", Metadata: firstMetadata, Data: jobdb.NewTaskDataOrPanic(1)}})
 			if err != nil {
 				t.Fatal(err)

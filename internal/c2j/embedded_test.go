@@ -65,10 +65,10 @@ func TestEmbeddedProjectionPaginationAndIsolation(t *testing.T) {
 			t.Errorf("changed opaque token %q", req.PageToken)
 		}
 		return jobdb.ListJobsResponse{Jobs: []jobdb.JobSummary{{
-			JobKey: jobdb.JobKey{TenantId: req.TenantIds[0], JobId: "job"}, Cell: "app", CellID: "cell-app", CellRepo: "github.com/acme/app", GoalID: "goal", OtherGoalIDs: []string{}, JobType: "recipe", Status: jobdb.JobStatusCrashConcern,
+			JobKey: jobdb.JobKey{TenantId: req.TenantIds[0], JobId: "job"}, Cell: "app", CellID: "cell-app", CellRepo: "github.com/acme/app", JobType: "recipe", Status: jobdb.JobStatusCrashConcern,
 			NextRoute: &jobdb.Route{JobType: "recipe", TaskType: "input:opaque"}, AvailableAt: now, CancelRequested: true,
 			Metadata: metadata, ClientPayload: payload,
-		}, {JobKey: jobdb.JobKey{TenantId: req.TenantIds[0], JobId: "bad"}, GoalID: "bad-goal", OtherGoalIDs: []string{}, Status: jobdb.JobStatusReady, Metadata: json.RawMessage(`{"execution":{"schema_version":99}}`)}}}, nil
+		}, {JobKey: jobdb.JobKey{TenantId: req.TenantIds[0], JobId: "bad"}, Status: jobdb.JobStatusReady, Metadata: json.RawMessage(`{"execution":{"schema_version":99}}`)}}}, nil
 	}})
 	t.Setenv("PULSE_TEST_DB_TOKEN", "db-token")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -172,7 +172,7 @@ func TestDiscoveryMakesOneRequest(t *testing.T) {
 	handler := remote.NewServer(readOnly{Runtime: toy.New(), list: func(_ context.Context, req jobdb.ListJobsRequest) (jobdb.ListJobsResponse, error) {
 		jobs := make([]jobdb.JobSummary, 100)
 		for i := range jobs {
-			jobs[i] = jobdb.JobSummary{JobKey: jobdb.JobKey{TenantId: "tenant", JobId: fmt.Sprint(i)}, GoalID: "goal", Status: jobdb.JobStatusReady}
+			jobs[i] = jobdb.JobSummary{JobKey: jobdb.JobKey{TenantId: "tenant", JobId: fmt.Sprint(i)}, Status: jobdb.JobStatusReady}
 		}
 		return jobdb.ListJobsResponse{Jobs: jobs, NextPageToken: "next"}, nil
 	}})
