@@ -8,6 +8,7 @@ import (
 
 	provider "github.com/colony-2/pulse-provider-api"
 	"github.com/colony-2/pulse/internal/config"
+	pluginprovider "github.com/colony-2/pulse/internal/providers/plugin"
 	"github.com/colony-2/pulse/internal/scheduler"
 )
 
@@ -32,7 +33,13 @@ func (ctl *Controller) LaunchServices(target config.Target, backends map[string]
 	sort.Slice(configured, func(left, right int) bool { return configured[left].Name < configured[right].Name })
 	services := make([]scheduler.Service, 0, len(configured))
 	for _, service := range configured {
-		services = append(services, scheduler.Service{Name: service.Name, Priority: service.Priority, Provider: backends[service.Name]})
+		backend := backends[service.Name]
+		launchService := scheduler.Service{Name: service.Name, Priority: service.Priority, Provider: backend}
+		switch backend.(type) {
+		case *pluginprovider.Process, *pluginprovider.Reverse:
+			launchService.AcceptPackageAdvice = ctl.Config.Providers[service.Name].AcceptPackageAdvice
+		}
+		services = append(services, launchService)
 	}
 	if target.DynamicProviderPriority == 0 {
 		scope, _ := json.Marshal(configured)

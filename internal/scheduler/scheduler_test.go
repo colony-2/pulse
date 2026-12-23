@@ -59,7 +59,7 @@ func TestPartialFallbackPreservesAssignment(t *testing.T) {
 	for i := range batch {
 		batch[i].Request.Lease = compute.Lease("lease-secret-" + batch[i].Key.Job)
 	}
-	r, e := s.Run(context.Background(), "scope", []Service{{"a", 1, a}, {"b", 2, b}}, batch)
+	r, e := s.Run(context.Background(), "scope", []Service{{Name: "a", Priority: 1, Provider: a}, {Name: "b", Priority: 2, Provider: b}}, batch)
 	if e != nil || len(r) != 2 {
 		t.Fatal(r, e)
 	}
@@ -83,7 +83,7 @@ func TestUnknownPartialAndDuplicateResultsDoNotFallThrough(t *testing.T) {
 			}}
 			b := &fake{calls: &calls, name: "b"}
 			s := New(time.Minute, time.Second)
-			r, _ := s.Run(context.Background(), "x", []Service{{"a", 1, a}, {"b", 2, b}}, jobs(2))
+			r, _ := s.Run(context.Background(), "x", []Service{{Name: "a", Priority: 1, Provider: a}, {Name: "b", Priority: 2, Provider: b}}, jobs(2))
 			if r[1].Submission.Status != compute.Unknown {
 				t.Fatal(r)
 			}
@@ -106,7 +106,7 @@ func TestTiersRoundRobin(t *testing.T) {
 		}
 		return out, nil
 	}
-	services := []Service{{"b", 1, &fake{calls: &calls, name: "b", submit: decline}}, {"a", 1, &fake{calls: &calls, name: "a", submit: decline}}, {"c", 2, &fake{calls: &calls, name: "c"}}}
+	services := []Service{{Name: "b", Priority: 1, Provider: &fake{calls: &calls, name: "b", submit: decline}}, {Name: "a", Priority: 1, Provider: &fake{calls: &calls, name: "a", submit: decline}}, {Name: "c", Priority: 2, Provider: &fake{calls: &calls, name: "c"}}}
 	now := time.Now()
 	s.Now = func() time.Time { return now }
 	for range 2 {
@@ -142,7 +142,7 @@ func (b *blocking) Submit(ctx context.Context, r []compute.Launch, _ compute.Sub
 func TestInFlightExclusion(t *testing.T) {
 	s := New(time.Minute, time.Second)
 	b := &blocking{entered: make(chan struct{}), release: make(chan struct{})}
-	services := []Service{{"p", 1, b}}
+	services := []Service{{Name: "p", Priority: 1, Provider: b}}
 	done := make(chan struct{})
 	go func() { defer close(done); s.Run(context.Background(), "x", services, jobs(1)) }()
 	<-b.entered
@@ -160,8 +160,8 @@ func TestSubmissionErrorDoesNotFallThrough(t *testing.T) {
 	close(b.release)
 	s := New(time.Minute, time.Second)
 	r, err := s.Run(context.Background(), "scope", []Service{
-		{"unavailable", 1, b},
-		{"fallback", 2, &fake{calls: &calls, name: "fallback"}},
+		{Name: "unavailable", Priority: 1, Provider: b},
+		{Name: "fallback", Priority: 2, Provider: &fake{calls: &calls, name: "fallback"}},
 	}, jobs(2))
 	if err != nil || len(r) != 2 || len(calls) != 0 {
 		t.Fatal(r, calls, err)
@@ -183,7 +183,7 @@ func TestInvalidJobDoesNotReachProvider(t *testing.T) {
 		}
 		calls := [][]string{}
 		s := New(time.Minute, time.Second)
-		r, err := s.Run(context.Background(), "scope", []Service{{"p", 1, &fake{calls: &calls, name: "p"}}}, batch)
+		r, err := s.Run(context.Background(), "scope", []Service{{Name: "p", Priority: 1, Provider: &fake{calls: &calls, name: "p"}}}, batch)
 		if err != nil || len(r) != 1 || r[0].Submission.Status != compute.Rejected || len(calls) != 0 {
 			t.Fatal(r, calls, err)
 		}
@@ -206,7 +206,7 @@ func TestCooldownInspectionDoesNotChangeEligibility(t *testing.T) {
 	decline := &fake{calls: &calls, name: "p", submit: func(ls []compute.Launch) ([]compute.Submission, error) {
 		return []compute.Submission{{LaunchID: ls[0].LaunchID, Status: compute.NoCapacity, Reason: "full"}}, nil
 	}}
-	if _, err := s.Run(context.Background(), "scope", []Service{{"p", 1, decline}}, jobs(1)); err != nil {
+	if _, err := s.Run(context.Background(), "scope", []Service{{Name: "p", Priority: 1, Provider: decline}}, jobs(1)); err != nil {
 		t.Fatal(err)
 	}
 	before := s.Cooldowns()
@@ -246,7 +246,7 @@ func TestCancellationBeforeSubmissionReleasesWithLiveContext(t *testing.T) {
 		}, nil
 	}
 	calls := [][]string{}
-	_, err := New(time.Minute, time.Second).Run(ctx, "scope", []Service{{"p", 1, &fake{calls: &calls}}}, batch)
+	_, err := New(time.Minute, time.Second).Run(ctx, "scope", []Service{{Name: "p", Priority: 1, Provider: &fake{calls: &calls}}}, batch)
 	if !errors.Is(err, context.Canceled) || !released || len(calls) != 0 {
 		t.Fatal("incorrect cancelled handoff", err, released, calls)
 	}
@@ -259,7 +259,7 @@ func TestNoLeaseSkipsSubmissionAndCooldown(t *testing.T) {
 	}
 	calls := [][]string{}
 	s := New(time.Minute, time.Second)
-	_, err := s.Run(context.Background(), "scope", []Service{{"p", 1, &fake{calls: &calls}}}, batch)
+	_, err := s.Run(context.Background(), "scope", []Service{{Name: "p", Priority: 1, Provider: &fake{calls: &calls}}}, batch)
 	if err != nil || len(calls) != 0 || !s.Eligible(batch[0].Key) {
 		t.Fatal("stale listing submitted or backed off", err, calls)
 	}
@@ -282,7 +282,7 @@ func TestLeaseCleanupOnlyAfterDefiniteNonStart(t *testing.T) {
 				return []compute.Submission{{LaunchID: ls[0].LaunchID, Status: status, Reason: reasonFor(status)}}, nil
 			}}
 			s := New(time.Minute, time.Second)
-			if _, err := s.Run(context.Background(), "scope", []Service{{"p", 1, p}}, batch); err != nil {
+			if _, err := s.Run(context.Background(), "scope", []Service{{Name: "p", Priority: 1, Provider: p}}, batch); err != nil {
 				t.Fatal(err)
 			}
 			definite := status != compute.Accepted && status != compute.Unknown
@@ -303,7 +303,7 @@ func TestCancelledSubmissionRetainsLease(t *testing.T) {
 		return r, func(context.Context) error { released = true; return nil }, nil
 	}
 	p := &fake{calls: &calls, submit: func([]compute.Launch) ([]compute.Submission, error) { cancel(); return nil, ctx.Err() }}
-	r, _ := New(time.Minute, time.Second).Run(ctx, "scope", []Service{{"p", 1, p}}, batch)
+	r, _ := New(time.Minute, time.Second).Run(ctx, "scope", []Service{{Name: "p", Priority: 1, Provider: p}}, batch)
 	if released || r[0].Submission.Status != compute.Unknown {
 		t.Fatal("released potentially used lease")
 	}
@@ -316,7 +316,7 @@ func TestPreparationFailureReleasesWithoutSubmitting(t *testing.T) {
 	batch[0].Prepare = func(ctx context.Context, r compute.Launch) (compute.Launch, func(context.Context) error, error) {
 		return compute.Launch{}, func(context.Context) error { released = true; return nil }, errors.New("invalid leased allocation")
 	}
-	_, err := New(time.Minute, time.Second).Run(context.Background(), "scope", []Service{{"p", 1, &fake{calls: &calls}}}, batch)
+	_, err := New(time.Minute, time.Second).Run(context.Background(), "scope", []Service{{Name: "p", Priority: 1, Provider: &fake{calls: &calls}}}, batch)
 	if err != nil || !released || len(calls) != 0 {
 		t.Fatal("unsafe preparation failure", err)
 	}
@@ -357,7 +357,10 @@ func TestClaimsRunConcurrentlyWithinLimit(t *testing.T) {
 	done := make(chan error, 1)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	go func() { _, err := s.Run(ctx, "scope", []Service{{"p", 1, p}}, batch); done <- err }()
+	go func() {
+		_, err := s.Run(ctx, "scope", []Service{{Name: "p", Priority: 1, Provider: p}}, batch)
+		done <- err
+	}()
 	awaitClaim := func() {
 		t.Helper()
 		select {
@@ -415,7 +418,7 @@ func TestClaimWindowLetsInflightClaimsFinish(t *testing.T) {
 		}
 		return []compute.Submission{{LaunchID: ls[0].LaunchID, Status: compute.Accepted}, {LaunchID: ls[1].LaunchID, Status: compute.Accepted}}, nil
 	}}
-	results, err := s.Run(context.Background(), "scope", []Service{{"p", 1, p}}, batch)
+	results, err := s.Run(context.Background(), "scope", []Service{{Name: "p", Priority: 1, Provider: p}}, batch)
 	if err != nil || claims != 2 || len(results) != 2 || len(calls) != 1 {
 		t.Fatal(err, claims, results, calls)
 	}
@@ -435,7 +438,7 @@ func TestOversizedBatchNeverClaims(t *testing.T) {
 		}
 	}
 	calls := [][]string{}
-	_, err := New(time.Minute, time.Second).Run(context.Background(), "scope", []Service{{"p", 1, &fake{calls: &calls}}}, batch)
+	_, err := New(time.Minute, time.Second).Run(context.Background(), "scope", []Service{{Name: "p", Priority: 1, Provider: &fake{calls: &calls}}}, batch)
 	if err == nil || len(calls) != 0 {
 		t.Fatal("oversized batch accepted", err)
 	}
@@ -485,7 +488,7 @@ func TestDeferredPreparationValidation(t *testing.T) {
 			}
 			calls := [][]string{}
 			s := New(time.Minute, time.Second)
-			results, err := s.Run(t.Context(), "scope", []Service{{"p", 1, &fake{calls: &calls}}}, batch)
+			results, err := s.Run(t.Context(), "scope", []Service{{Name: "p", Priority: 1, Provider: &fake{calls: &calls}}}, batch)
 			if err != nil || len(results) != 1 {
 				t.Fatal(results, err)
 			}
@@ -516,7 +519,7 @@ func TestMalformedDeclineDoesNotFallBackOrRelease(t *testing.T) {
 	p := &fake{calls: &calls, name: "first", submit: func(ls []compute.Launch) ([]compute.Submission, error) {
 		return []compute.Submission{{LaunchID: ls[0].LaunchID, Status: compute.NoCapacity}}, nil
 	}}
-	out, err := New(time.Minute, time.Second).Run(t.Context(), "scope", []Service{{"first", 1, p}, {"second", 2, &fake{calls: &calls, name: "second"}}}, batch)
+	out, err := New(time.Minute, time.Second).Run(t.Context(), "scope", []Service{{Name: "first", Priority: 1, Provider: p}, {Name: "second", Priority: 2, Provider: &fake{calls: &calls, name: "second"}}}, batch)
 	if err != nil || len(out) != 1 || out[0].Submission.Status != compute.Unknown || len(calls) != 1 || released {
 		t.Fatal("unsafe malformed decline", out, err)
 	}

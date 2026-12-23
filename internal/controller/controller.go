@@ -165,6 +165,7 @@ func (c *Controller) Once(ctx context.Context) (passErr error) {
 					if request.Lease == "" {
 						return prepared, errors.New("empty exported lease")
 					}
+					request.Packages = claimed.Packages
 					prepared.Launch = request
 					prepared.Stage = "complete"
 					return prepared, nil

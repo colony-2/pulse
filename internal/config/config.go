@@ -37,12 +37,13 @@ type Target struct {
 	Tenant                  string    `yaml:"-"`
 }
 type Provider struct {
-	Options            map[string]any    `yaml:"config,omitempty"`
-	Plugin             *PluginConfig     `yaml:"plugin,omitempty"`
-	DependencyCache    *DependencyCache  `yaml:"dependency_cache"`
-	SupervisorPath     string            `yaml:"supervisor_path"`
-	ImageStorageBounds map[string]string `yaml:"image_storage_bounds"`
-	MaxAzureCPU        int64             `yaml:"max_azure_cpu_millis"`
+	AcceptPackageAdvice bool              `yaml:"accept_package_advice,omitempty"`
+	Options             map[string]any    `yaml:"config,omitempty"`
+	Plugin              *PluginConfig     `yaml:"plugin,omitempty"`
+	DependencyCache     *DependencyCache  `yaml:"dependency_cache"`
+	SupervisorPath      string            `yaml:"supervisor_path"`
+	ImageStorageBounds  map[string]string `yaml:"image_storage_bounds"`
+	MaxAzureCPU         int64             `yaml:"max_azure_cpu_millis"`
 
 	Type      string `yaml:"type"`
 	Endpoint  string `yaml:"endpoint"`

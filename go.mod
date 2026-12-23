@@ -1,6 +1,6 @@
 module github.com/colony-2/pulse
 
-go 1.26.0
+go 1.26.1
 
 require (
 	cloud.google.com/go/auth v0.23.3
@@ -9,12 +9,13 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.47.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.5
 	github.com/aws/aws-sdk-go-v2/service/ecs v1.99.0
-	github.com/colony-2/c2j v0.0.129-0.20261213105016-abefd77da972
-	github.com/colony-2/jobdb v0.0.99-0.20261202035718-c3d4816850a0
+	github.com/colony-2/c2j v0.0.129-0.20261223053230-619f411c2493
+	github.com/colony-2/c2j-packages v0.0.0-20261218065844-8010feb97d4c
+	github.com/colony-2/jobdb v0.0.99-0.20261217045735-ebbc1121406f
 	github.com/colony-2/pulse-docker v0.0.0-20261122071840-cdb3fd229c5c
 	github.com/colony-2/pulse-macvz v0.0.0-20261122042502-fcfcf56a4783
-	github.com/colony-2/pulse-provider-api v0.0.0-20261121205737-bd1a5c559150
-	github.com/colony-2/pulse-provider-api/plugin v0.0.0-20261128055456-17e5006a6b1d
+	github.com/colony-2/pulse-provider-api v0.0.0-20261219041121-53336f6feed7
+	github.com/colony-2/pulse-provider-api/plugin v0.0.0-20261221000129-1c9957ed9962
 	github.com/distribution/reference v0.6.0
 	github.com/hashicorp/go-hclog v1.6.3
 	github.com/hashicorp/go-plugin v1.8.0

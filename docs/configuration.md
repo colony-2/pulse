@@ -179,6 +179,33 @@ The configured `jobdb_token_env` authorizes discovery and claiming on the contro
 
 Discovery sends `defaults.routes` to JobDB as `AvailableRoutes` on every page. JobDB applies current lease eligibility, including due alternate routes, before pagination. Pulse does not infer eligibility from the stored `NextRoute`, status, or timestamps. A job-only route (empty task type) is not a wildcard. Acquisition rechecks the same supported routes atomically; a lost race launches nothing, and the acquired route and client payload govern execution. Local cooldown, duplicate suppression, resource validation, and provider admission still apply.
 
+## Provider package advice
+
+Set `accept_package_advice: true` on an individually configured provider only
+when it supports optional package advice in the structured launch contract:
+
+```yaml
+providers:
+  runners:
+    type: plugin
+    accept_package_advice: true
+    plugin:
+      command: /usr/local/bin/pulse-provider-example
+```
+
+The default is `false`. This setting applies only to SDK process plugins and
+statically configured SDK reverse providers. Negotiating the SDK protocol is
+not opt-in, and dynamically registered providers do not receive advice. Pulse
+takes advice from the acquired lease for the selected allocation; absent or
+unusable advice does not prevent a launch. Providers may ignore advice without
+affecting placement or retry behavior.
+
+A provider may set `PULSE_PREINSTALLED_PACKAGES` for the launched worker: unset
+means no report, `[]` means none, and a nonempty JSON array reports the exact
+refs it actually preinstalled for that launch. Pulse does not set or infer the
+report. Neither the advice nor the report signals readiness or authorizes
+preparation; c2j still owns recipe-authorized setup.
+
 ## Docker dependency caches
 
 The Docker provider automatically creates shared dependency volumes for

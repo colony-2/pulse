@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	packages "github.com/colony-2/c2j-packages"
 	"github.com/colony-2/c2j/pkg/execution"
 	"github.com/colony-2/c2j/pkg/joblist"
 	"github.com/colony-2/jobdb/pkg/jobdb"
@@ -89,8 +90,10 @@ func (e *Embedded) Claim(ctx context.Context, uri string, job Job, worker string
 	if len(metadata) == 0 && job.Execution != nil && job.Execution.Initial != nil {
 		metadata, _ = json.Marshal(map[string]any{"execution": job.Execution.Initial})
 	}
-	view := execution.Inspect(metadata, lease.ClientPayload())
+	payload := lease.ClientPayload()
+	view := execution.Inspect(metadata, payload)
 	claimed.Job.Execution = &view
+	claimed.Packages = packageAdvice(payload)
 	capability, err := remote.ExportLease(lease)
 	if err != nil {
 		return claimed, errors.New("JobDB lease cannot be exported")
@@ -103,9 +106,18 @@ func (e *Embedded) Claim(ctx context.Context, uri string, job Job, worker string
 }
 
 type Claimed struct {
-	Lease   jobdb.ExecutionLease
-	Job     Job
-	Encoded []byte
+	Lease    jobdb.ExecutionLease
+	Job      Job
+	Encoded  []byte
+	Packages *packages.Block
+}
+
+func packageAdvice(payload json.RawMessage) *packages.Block {
+	var namespaces, c2jFields map[string]json.RawMessage
+	if json.Unmarshal(payload, &namespaces) != nil || json.Unmarshal(namespaces["c2j"], &c2jFields) != nil {
+		return nil
+	}
+	return packages.DecodeAdvice(c2jFields["package_advice"])
 }
 
 func (*Claimed) String() string     { return "claimed job (capability redacted)" }

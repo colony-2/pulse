@@ -24,7 +24,7 @@ func TestAttemptDiagnosticsDiscoveryAndFallback(t *testing.T) {
 			}
 			second := &fake{calls: &calls, name: "second"}
 			third := &fake{calls: &calls, name: "unvisited"}
-			out, err := New(time.Minute, time.Second).Run(t.Context(), "s", []Service{{"first", 1, p}, {"second", 2, second}, {"third", 3, third}}, jobs(1))
+			out, err := New(time.Minute, time.Second).Run(t.Context(), "s", []Service{{Name: "first", Priority: 1, Provider: p}, {Name: "second", Priority: 2, Provider: second}, {Name: "third", Priority: 3, Provider: third}}, jobs(1))
 			if err != nil || len(out) != 1 || out[0].Submission.Status != api.Accepted || out[0].Service != "second" {
 				t.Fatal(out, err)
 			}
@@ -48,7 +48,7 @@ func TestAttemptDiagnosticsDiscoveryAndFallback(t *testing.T) {
 func TestAttemptDiagnosticsCompatibilitySkip(t *testing.T) {
 	calls := [][]string{}
 	p := &describedProvider{fake: &fake{calls: &calls, name: "skip"}, capabilities: api.Capabilities{BasesComplete: true}}
-	out, err := New(time.Minute, time.Second).Run(t.Context(), "s", []Service{{"skip", 1, p}}, jobs(1))
+	out, err := New(time.Minute, time.Second).Run(t.Context(), "s", []Service{{Name: "skip", Priority: 1, Provider: p}}, jobs(1))
 	if err != nil || len(calls) != 0 || len(out[0].Attempts) != 1 {
 		t.Fatal(out, err, calls)
 	}
@@ -81,7 +81,7 @@ func TestAttemptDiagnosticsPreserveMalformedOriginals(t *testing.T) {
 				return l, func(context.Context) error { released = true; return nil }, nil
 			}
 			s := New(time.Minute, time.Second)
-			out, err := s.Run(t.Context(), "s", []Service{{"first", 1, p}, {"second", 2, &fake{calls: &calls, name: "second"}}}, js)
+			out, err := s.Run(t.Context(), "s", []Service{{Name: "first", Priority: 1, Provider: p}, {Name: "second", Priority: 2, Provider: &fake{calls: &calls, name: "second"}}}, js)
 			if err != nil || len(calls) != 1 || released || out[0].Submission.Status != api.Unknown || out[0].ExecutionAdmission != "uncertain" || len(s.Cooldowns()) != 0 {
 				t.Fatal(out, err, calls, released)
 			}
@@ -110,7 +110,7 @@ func TestAttemptDiagnosticsBatchErrorIsNotIndividualRejection(t *testing.T) {
 	p := &fake{calls: &calls, submit: func(ls []api.Launch) ([]api.Submission, error) {
 		return []api.Submission{{LaunchID: ls[0].LaunchID, Status: api.Accepted}, {LaunchID: ls[1].LaunchID, Status: api.Unknown, Reason: "uncertain dispatch"}}, errors.New("batch transport problem")
 	}}
-	out, err := New(time.Minute, time.Second).Run(t.Context(), "s", []Service{{"first", 1, p}}, jobs(2))
+	out, err := New(time.Minute, time.Second).Run(t.Context(), "s", []Service{{Name: "first", Priority: 1, Provider: p}}, jobs(2))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestDetailedPreparationFailureRetainsPartialKnowledge(t *testing.T) {
 	js[0].PrepareDetailed = func(_ context.Context, l api.Launch) (Prepared, error) {
 		return Prepared{Requested: placement.Allocation(l.Allocation), Stage: "exported_lease", Release: func(context.Context) (placement.Release, error) { released = true; return placement.NoRelease(), nil }}, errors.New("original export failure")
 	}
-	out, err := New(time.Minute, time.Second).Run(t.Context(), "s", []Service{{"p", 1, &fake{calls: &calls}}}, js)
+	out, err := New(time.Minute, time.Second).Run(t.Context(), "s", []Service{{Name: "p", Priority: 1, Provider: &fake{calls: &calls}}}, js)
 	if err != nil || !released || len(calls) != 0 || out[0].Requested.CPUMillis.Value != int64(1000) || *out[0].Preparation.Error != "original export failure" || out[0].Preparation.Stage != "exported_lease" || len(out[0].Attempts) != 0 {
 		t.Fatal(out, err)
 	}

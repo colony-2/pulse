@@ -110,6 +110,7 @@ func validatePlugin(p Provider) error {
 	rest := p
 	rest.Type = ""
 	rest.Plugin = nil
+	rest.AcceptPackageAdvice = false
 	if !reflect.DeepEqual(rest, Provider{}) {
 		return providerplugin.ErrConfig
 	}

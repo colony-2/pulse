@@ -41,9 +41,10 @@ type Prepared struct {
 var ErrNotEligible = errors.New("job is no longer eligible for a lease")
 
 type Service struct {
-	Name     string
-	Priority int
-	Provider provider.Provider
+	Name                string
+	Priority            int
+	Provider            provider.Provider
+	AcceptPackageAdvice bool
 }
 type Result struct {
 	Key                Key
@@ -222,6 +223,9 @@ func (s *Scheduler) Run(ctx context.Context, scope string, services []Service, j
 			diagnostics[j.Key] = d
 			launch := j.Request
 			launch.Base = base
+			if !p.AcceptPackageAdvice {
+				launch.Packages = nil
+			}
 			launches = append(launches, launch)
 			launchJobs[j.Request.LaunchID] = j
 		}
